@@ -22,15 +22,12 @@ MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgyyR1xg83nAVdwWV5
 PgI0vuOXvwBSjrR0G5T9ijHZgMqd/emgDPDaQuQRilep/gw/Fl0oaOtU
 -----END PRIVATE KEY-----"#;
 
-const TEST_ES256_PUBLIC_KEY: &str = r#"-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEbU30DdPiwqKzuih00TxJQut1rgFO
-yz4CNL7jl78AUo60dBuU/Yox2YDKnf3poAzw2kLkEYpXqf4MPxZdKGjrVA==
------END PUBLIC KEY-----"#;
-
 const TEST_BASE_URL: &str = "https://tudor.test.com";
 
+type TripleStore = Arc<Mutex<Vec<(String, String, String, String)>>>;
+
 struct MockSparqlClient {
-    triples: Arc<Mutex<Vec<(String, String, String, String)>>>,
+    triples: TripleStore,
 }
 
 impl MockSparqlClient {
@@ -108,8 +105,6 @@ impl SparqlClient for MockSparqlClient {
                             .collect()
                     })
                     .collect()
-            } else if sparql.contains("totalItems") {
-                vec![]
             } else {
                 vec![]
             };
@@ -135,15 +130,13 @@ impl SparqlClient for MockSparqlClient {
     }
 
     async fn update(&self, sparql: &str) -> Result<(), SparqlError> {
-        if sparql.contains("INSERT DATA") {
-            if sparql.contains("lws:contains") {
-                self.add_triple(
-                    "urn:lws:user:test",
-                    &format!("{}/alice/", TEST_BASE_URL),
-                    &format!("{}lws:contains", TEST_BASE_URL),
-                    &format!("{}/alice/test.txt", TEST_BASE_URL),
-                );
-            }
+        if sparql.contains("INSERT DATA") && sparql.contains("lws:contains") {
+            self.add_triple(
+                "urn:lws:user:test",
+                &format!("{}/alice/", TEST_BASE_URL),
+                &format!("{}lws:contains", TEST_BASE_URL),
+                &format!("{}/alice/test.txt", TEST_BASE_URL),
+            );
         }
         Ok(())
     }
@@ -163,8 +156,10 @@ impl SparqlClient for MockSparqlClient {
     }
 }
 
+type BlobMap = Arc<Mutex<HashMap<String, (Vec<u8>, String)>>>;
+
 struct MockBlobStore {
-    blobs: Arc<Mutex<HashMap<String, (Vec<u8>, String)>>>,
+    blobs: BlobMap,
 }
 
 impl MockBlobStore {
