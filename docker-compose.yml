@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  qlever:
+    image: adfreiburg/qlever
+    container_name: tudor-qlever
+    ports:
+      - "7878:7878"
+    volumes:
+      - qlever-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7878/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - tudor-network
+
+  minio:
+    image: minio/minio
+    container_name: tudor-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - tudor-network
+
+  minio-setup:
+    image: minio/mc
+    container_name: tudor-minio-setup
+    entrypoint: >
+      /bin/sh -c "
+      until (/usr/bin/mc alias set local http://minio:9000 minioadmin minioadmin) do echo 'waiting for MinIO...' && sleep 1; done;
+      /usr/bin/mc mb local/tudor-bucket --ignore-existing;
+      exit 0;
+      "
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks:
+      - tudor-network
+
+volumes:
+  qlever-data:
+  minio-data:
+
+networks:
+  tudor-network:
+    driver: bridge

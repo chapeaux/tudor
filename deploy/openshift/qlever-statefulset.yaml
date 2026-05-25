@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: qlever
+  labels:
+    app: tudor
+    component: qlever
+spec:
+  serviceName: qlever
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tudor
+      component: qlever
+  template:
+    metadata:
+      labels:
+        app: tudor
+        component: qlever
+    spec:
+      containers:
+      - name: qlever
+        image: adfreiburg/qlever:latest
+        imagePullPolicy: Always
+        ports:
+        - name: http
+          containerPort: 7878
+          protocol: TCP
+        volumeMounts:
+        - name: qlever-data
+          mountPath: /data
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 2Gi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+  volumeClaimTemplates:
+  - metadata:
+      name: qlever-data
+      labels:
+        app: tudor
+        component: qlever
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 5Gi

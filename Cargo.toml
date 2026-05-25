@@ -1,0 +1,46 @@
+[package]
+name = "tudor-lws"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "A W3C Linked Web Storage (LWS) 1.0 server with OIDC authentication and auto-provisioned storage pods"
+repository = "https://github.com/chapeaux/tudor"
+homepage = "https://github.com/chapeaux/tudor"
+keywords = ["lws", "linked-data", "sparql", "storage", "oidc"]
+categories = ["web-programming::http-server"]
+
+[[bin]]
+name = "tudor"
+path = "src/main.rs"
+
+[lib]
+name = "tudor"
+path = "src/lib.rs"
+
+[dependencies]
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rust-s3 = { version = "0.35", default-features = false, features = ["tokio-rustls-tls"] }
+jsonwebtoken = "9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_urlencoded = "0.7"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+anyhow = "1"
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+async-trait = "0.1"
+base64 = "0.22"
+p256 = { version = "0.13", features = ["pem"] }
+chrono = { version = "0.4", features = ["serde"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures = "0.3"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

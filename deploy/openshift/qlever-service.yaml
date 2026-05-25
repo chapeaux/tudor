@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: qlever
+  labels:
+    app: tudor
+    component: qlever
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+  - name: http
+    port: 7878
+    targetPort: http
+    protocol: TCP
+  selector:
+    app: tudor
+    component: qlever
